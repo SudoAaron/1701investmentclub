@@ -15,6 +15,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "1701 Investment Club",
   description: "File sharing for 1701 Investment Club",
+  icons: {
+    icon: "/icons8-stocks-48.png",
+    apple: "/icons8-stocks-96.png",
+  },
 };
 
 export default function RootLayout({
