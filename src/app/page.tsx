@@ -45,17 +45,38 @@ function isAudio(key: string) {
   return /\.(mp3|wav|ogg|aac|m4a|flac|wma)$/i.test(key);
 }
 
+function isImage(key: string) {
+  return /\.(jpg|jpeg|png|gif|webp|svg|bmp|ico)$/i.test(key);
+}
+
+function isPdf(key: string) {
+  return /\.pdf$/i.test(key);
+}
+
+function isArchive(key: string) {
+  return /\.(zip|rar|7z|tar|gz|bz2)$/i.test(key);
+}
+
 export default function Home() {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
   const [prefix, setPrefix] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({});
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
+    {},
+  );
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
-  const [deleteConfirm, setDeleteConfirm] = useState<{ key: string; isFolder: boolean } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    key: string;
+    isFolder: boolean;
+  } | null>(null);
+  const [imageModal, setImageModal] = useState<{
+    key: string;
+    url: string;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchFiles = useCallback(async () => {
@@ -120,7 +141,9 @@ export default function Home() {
   }
 
   async function handleDownload(key: string) {
-    const res = await fetch(`/api/files/download?key=${encodeURIComponent(key)}`);
+    const res = await fetch(
+      `/api/files/download?key=${encodeURIComponent(key)}`,
+    );
     const { url } = await res.json();
     const a = document.createElement("a");
     a.href = url;
@@ -128,6 +151,14 @@ export default function Home() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+  }
+
+  async function handlePreview(key: string) {
+    const res = await fetch(
+      `/api/files/download?key=${encodeURIComponent(key)}&preview=1`,
+    );
+    const { url } = await res.json();
+    setImageModal({ key, url });
   }
 
   async function handleDelete() {
@@ -151,7 +182,10 @@ export default function Home() {
     const res = await fetch("/api/files", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: folderKey, contentType: "application/octet-stream" }),
+      body: JSON.stringify({
+        filename: folderKey,
+        contentType: "application/octet-stream",
+      }),
     });
     const { url } = await res.json();
     await fetch(url, { method: "PUT", body: new Blob([]) });
@@ -170,11 +204,11 @@ export default function Home() {
     }));
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-8">
+    <main className="px-2 py-4 md:mx-auto md:px-4 md:py-8 md:min-w-4xl">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-4 md:mb-6">
         <h1 className="text-2xl font-bold">1701 Investment Club</h1>
-        <div className="flex gap-2">
+        <div className="hidden md:flex gap-2">
           <button
             onClick={() => setShowNewFolder(true)}
             className="px-4 py-2 text-sm border rounded-md hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900 transition-colors"
@@ -182,29 +216,49 @@ export default function Home() {
             New Folder
           </button>
           <label className="inline-flex items-center cursor-pointer bg-foreground text-background px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
-            Upload
+            Upload File
             <input
               ref={fileInputRef}
               type="file"
               multiple
               className="hidden"
-              accept="video/*,audio/*"
+              accept="*/*"
               onChange={(e) => handleFiles(e.target.files)}
             />
           </label>
         </div>
       </div>
 
+      {/* Mobile buttons */}
+      <div className="flex gap-2 mb-4 md:hidden">
+        <button
+          onClick={() => setShowNewFolder(true)}
+          className="flex-1 px-4 py-2 text-sm border rounded-md hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900 transition-colors"
+        >
+          New Folder
+        </button>
+        <label className="flex-1 inline-flex items-center justify-center cursor-pointer bg-foreground text-background px-4 py-2 rounded-md text-sm font-medium hover:opacity-90 transition-opacity">
+          Upload File
+          <input
+            type="file"
+            multiple
+            className="hidden"
+            accept="*/*"
+            onChange={(e) => handleFiles(e.target.files)}
+          />
+        </label>
+      </div>
+
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1 text-sm mb-4 text-gray-500">
+      <nav className="flex items-center gap-1 text-sm mb-4 text-gray-500 overflow-x-auto">
         <button
           onClick={() => setPrefix("")}
-          className="hover:text-foreground transition-colors"
+          className="hover:text-foreground transition-colors shrink-0"
         >
           Home
         </button>
         {breadcrumbs.map((crumb) => (
-          <span key={crumb.prefix} className="flex items-center gap-1">
+          <span key={crumb.prefix} className="flex items-center gap-1 shrink-0">
             <span>/</span>
             <button
               onClick={() => setPrefix(crumb.prefix)}
@@ -235,7 +289,10 @@ export default function Home() {
             Create
           </button>
           <button
-            onClick={() => { setShowNewFolder(false); setNewFolderName(""); }}
+            onClick={() => {
+              setShowNewFolder(false);
+              setNewFolderName("");
+            }}
             className="px-3 py-1.5 text-sm text-gray-500 hover:text-foreground"
           >
             Cancel
@@ -248,13 +305,22 @@ export default function Home() {
         className={`relative border rounded-lg dark:border-gray-800 overflow-hidden ${
           dragOver ? "ring-2 ring-blue-500" : ""
         }`}
-        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
         onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          handleFiles(e.dataTransfer.files);
+        }}
       >
         {dragOver && (
           <div className="absolute inset-0 bg-blue-50/80 dark:bg-blue-950/80 z-10 flex items-center justify-center">
-            <p className="text-blue-500 text-lg font-medium">Drop files to upload</p>
+            <p className="text-blue-500 text-lg font-medium">
+              Drop files to upload
+            </p>
           </div>
         )}
 
@@ -268,7 +334,10 @@ export default function Home() {
                   <span>{pct}%</span>
                 </div>
                 <div className="h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500 transition-all" style={{ width: `${pct}%` }} />
+                  <div
+                    className="h-full bg-blue-500 transition-all"
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </div>
             ))}
@@ -298,8 +367,18 @@ export default function Home() {
                 }}
               >
                 <td className="px-4 py-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  <svg
+                    className="w-4 h-4 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 19l-7-7 7-7"
+                    />
                   </svg>
                   <span className="text-gray-500">..</span>
                 </td>
@@ -317,7 +396,11 @@ export default function Home() {
                 onClick={() => setPrefix(folder)}
               >
                 <td className="px-4 py-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                  <svg
+                    className="w-4 h-4 text-yellow-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
                     <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
                   </svg>
                   {folderName(folder)}
@@ -326,7 +409,10 @@ export default function Home() {
                 <td className="px-4 py-3 text-gray-400">--</td>
                 <td className="px-4 py-3 text-right">
                   <button
-                    onClick={(e) => { e.stopPropagation(); setDeleteConfirm({ key: folder, isFolder: true }); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteConfirm({ key: folder, isFolder: true });
+                    }}
                     className="text-red-500 hover:underline"
                   >
                     Delete
@@ -337,27 +423,91 @@ export default function Home() {
 
             {/* Files */}
             {files.map((file) => (
-              <tr key={file.key} className="hover:bg-gray-50 dark:hover:bg-gray-900/50">
+              <tr
+                key={file.key}
+                className="hover:bg-gray-50 dark:hover:bg-gray-900/50"
+              >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     {isVideo(file.key) ? (
-                      <svg className="w-4 h-4 text-purple-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <svg
+                        className="w-4 h-4 text-purple-500 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
                         <path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z" />
                       </svg>
                     ) : isAudio(file.key) ? (
-                      <svg className="w-4 h-4 text-green-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <svg
+                        className="w-4 h-4 text-green-500 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
                         <path d="M18 3.172a1 1 0 00-1.197-.98l-10 2A1 1 0 006 5.172V13.5a2.5 2.5 0 102 2.5V8.192l8-1.6V11.5a2.5 2.5 0 102 2.5V3.172z" />
                       </svg>
+                    ) : isImage(file.key) ? (
+                      <svg
+                        className="w-4 h-4 text-blue-500 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M1 5.25A2.25 2.25 0 013.25 3h13.5A2.25 2.25 0 0119 5.25v9.5A2.25 2.25 0 0116.75 17H3.25A2.25 2.25 0 011 14.75v-9.5zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 00.75-.75v-2.69l-2.22-2.219a.75.75 0 00-1.06 0l-1.91 1.909-4.97-4.969a.75.75 0 00-1.06 0L2.5 11.06zM12.75 7a1.25 1.25 0 100 2.5 1.25 1.25 0 000-2.5z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : isPdf(file.key) ? (
+                      <svg
+                        className="w-4 h-4 text-red-500 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : isArchive(file.key) ? (
+                      <svg
+                        className="w-4 h-4 text-amber-500 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                      </svg>
                     ) : (
-                      <svg className="w-4 h-4 text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                      <svg
+                        className="w-4 h-4 text-gray-400 shrink-0"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     )}
-                    <span className="truncate">{fileName(file.key)}</span>
+                    {isImage(file.key) ? (
+                      <button
+                        onClick={() => handlePreview(file.key)}
+                        className="truncate hover:text-blue-500 transition-colors text-left"
+                      >
+                        {fileName(file.key)}
+                      </button>
+                    ) : (
+                      <span className="truncate">{fileName(file.key)}</span>
+                    )}
                   </div>
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{formatBytes(file.size)}</td>
-                <td className="px-4 py-3 whitespace-nowrap text-gray-500">{formatDate(file.lastModified)}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                  {formatBytes(file.size)}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                  {formatDate(file.lastModified)}
+                </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <button
                     onClick={() => handleDownload(file.key)}
@@ -366,7 +516,9 @@ export default function Home() {
                     Download
                   </button>
                   <button
-                    onClick={() => setDeleteConfirm({ key: file.key, isFolder: false })}
+                    onClick={() =>
+                      setDeleteConfirm({ key: file.key, isFolder: false })
+                    }
                     className="text-red-500 hover:underline"
                   >
                     Delete
@@ -377,7 +529,10 @@ export default function Home() {
 
             {folders.length === 0 && files.length === 0 && !prefix && (
               <tr>
-                <td colSpan={4} className="px-4 py-12 text-center text-gray-400">
+                <td
+                  colSpan={4}
+                  className="px-4 py-12 text-center text-gray-400"
+                >
                   No files yet. Upload or drag & drop files to get started.
                 </td>
               </tr>
@@ -385,6 +540,51 @@ export default function Home() {
           </tbody>
         </table>
       </div>
+
+      {/* Image preview modal */}
+      {imageModal && (
+        <div
+          className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4"
+          onClick={() => setImageModal(null)}
+        >
+          <div
+            className="bg-white dark:bg-gray-900 rounded-xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b dark:border-gray-800">
+              <h2 className="font-medium truncate mr-4">
+                {fileName(imageModal.key)}
+              </h2>
+              <button
+                onClick={() => setImageModal(null)}
+                className="text-gray-400 hover:text-foreground p-1"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4 flex items-center justify-center overflow-auto max-h-[calc(90vh-60px)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageModal.url}
+                alt={fileName(imageModal.key)}
+                className="max-w-full max-h-[calc(90vh-100px)] object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete confirmation modal */}
       {deleteConfirm && (
@@ -403,9 +603,12 @@ export default function Home() {
               <p className="text-gray-500 text-sm">
                 Are you sure you want to delete{" "}
                 <span className="font-medium text-foreground">
-                  {deleteConfirm.isFolder ? folderName(deleteConfirm.key) : fileName(deleteConfirm.key)}
+                  {deleteConfirm.isFolder
+                    ? folderName(deleteConfirm.key)
+                    : fileName(deleteConfirm.key)}
                 </span>
-                {deleteConfirm.isFolder ? " and all its contents" : ""}? This cannot be undone.
+                {deleteConfirm.isFolder ? " and all its contents" : ""}? This
+                cannot be undone.
               </p>
             </div>
             <div className="flex justify-end gap-2 px-6 py-4">

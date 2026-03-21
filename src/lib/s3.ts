@@ -42,6 +42,11 @@ export async function getDownloadUrl(key: string) {
   return getSignedUrl(s3, command, { expiresIn: 3600 });
 }
 
+export async function getPreviewUrl(key: string) {
+  const command = new GetObjectCommand({ Bucket: BUCKET, Key: key });
+  return getSignedUrl(s3, command, { expiresIn: 3600 });
+}
+
 export async function getUploadUrl(key: string, contentType: string) {
   const command = new PutObjectCommand({
     Bucket: BUCKET,
