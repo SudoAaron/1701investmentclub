@@ -350,8 +350,12 @@ export default function Home() {
           <thead className="bg-gray-50 dark:bg-gray-900 text-left">
             <tr>
               <th className="px-4 py-3 font-medium">Name</th>
-              <th className="px-4 py-3 font-medium w-24">Size</th>
-              <th className="px-4 py-3 font-medium w-44">Modified</th>
+              <th className="px-4 py-3 font-medium w-24 hidden md:table-cell">
+                Size
+              </th>
+              <th className="px-4 py-3 font-medium w-44 hidden md:table-cell">
+                Modified
+              </th>
               <th className="px-4 py-3 font-medium text-right w-36">Actions</th>
             </tr>
           </thead>
@@ -382,8 +386,8 @@ export default function Home() {
                   </svg>
                   <span className="text-gray-500">..</span>
                 </td>
-                <td></td>
-                <td></td>
+                <td className="hidden md:table-cell"></td>
+                <td className="hidden md:table-cell"></td>
                 <td></td>
               </tr>
             )}
@@ -405,8 +409,12 @@ export default function Home() {
                   </svg>
                   {folderName(folder)}
                 </td>
-                <td className="px-4 py-3 text-gray-400">--</td>
-                <td className="px-4 py-3 text-gray-400">--</td>
+                <td className="px-4 py-3 text-gray-400 hidden md:table-cell">
+                  --
+                </td>
+                <td className="px-4 py-3 text-gray-400 hidden md:table-cell">
+                  --
+                </td>
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={(e) => {
@@ -427,8 +435,8 @@ export default function Home() {
                 key={file.key}
                 className="hover:bg-gray-50 dark:hover:bg-gray-900/50"
               >
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
+                <td className="px-4 py-3 max-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     {isVideo(file.key) ? (
                       <svg
                         className="w-4 h-4 text-purple-500 shrink-0"
@@ -502,10 +510,10 @@ export default function Home() {
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                <td className="px-4 py-3 whitespace-nowrap text-gray-500 hidden md:table-cell">
                   {formatBytes(file.size)}
                 </td>
-                <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                <td className="px-4 py-3 whitespace-nowrap text-gray-500 hidden md:table-cell">
                   {formatDate(file.lastModified)}
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
