@@ -229,7 +229,13 @@ export default function Home() {
             </label>
           </div>
           <a
-            href="/cdn-cgi/access/logout"
+            href="https://aaronwilliamslab.cloudflareaccess.com/cdn-cgi/access/logout"
+            onClick={(e) => {
+              e.preventDefault();
+              window.location.href = `https://aaronwilliamslab.cloudflareaccess.com/cdn-cgi/access/logout?returnTo=${encodeURIComponent(
+                window.location.origin,
+              )}`;
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-sm border rounded-md hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900 transition-colors"
           >
             <svg
